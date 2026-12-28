@@ -1,0 +1,20 @@
+{
+  "name": "boop-a-midnight-heist",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "BOOP! A Midnight Heist — a stylish 3D stealth caper starring a charming woman robber.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "^6.0.0",
+    "@fontsource/limelight": "^6.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}
