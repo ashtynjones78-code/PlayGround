@@ -1,229 +1,256 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#070b1e" />
-    <meta name="description" content="BOOP! A Midnight Heist — a stylish 3D stealth caper. Break into the Ivory Estate, boop five pampered guests, lift the Star of Ivory, and vanish into the night." />
-    <title>BOOP! — A Midnight Heist</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1230'/%3E%3Cpath d='M32 54S12 40 12 25c0-7 5-12 11-12 4 0 7 2 9 5 2-3 5-5 9-5 6 0 11 5 11 12 0 15-20 29-20 29z' fill='%23f4c56a'/%3E%3C/svg%3E" />
-  </head>
-  <body>
-    <div id="app">
-      <canvas id="game" aria-label="BOOP! A Midnight Heist — 3D game view"></canvas>
-      <div id="vignette" aria-hidden="true"></div>
-      <div id="danger-vignette" aria-hidden="true"></div>
-      <div id="marker-layer" aria-hidden="true"></div>
-      <div id="float-layer" aria-hidden="true"></div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d20" />
+  <title>Velvet Heist — A Midnight Boop Caper</title>
+  <meta name="description" content="A playful 3D stealth caper: sneak through a moonlit cul-de-sac, swipe shiny treasures, boop dozing neighbors with a feather duster, and make a clean getaway." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2317112a'/%3E%3Cpath d='M14 46c8-2 14-8 18-18 2-5 6-9 12-11-1 8-4 14-9 18 3 6 9 10 15 12-10 3-20 2-27-3-3 1-6 2-9 2z' fill='%23f6c76a'/%3E%3Ccircle cx='45' cy='18' r='4' fill='%23ff5a7e'/%3E%3C/svg%3E" />
+  <link rel="preload" href="assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/fraunces-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/dmsans.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body data-state="loading">
+  <div id="app">
+    <canvas id="game-canvas" aria-label="3D view of Willow Court at night"></canvas>
+    <div class="scene-shade" aria-hidden="true"></div>
+    <div id="heat-vignette" aria-hidden="true"></div>
 
-      <!-- ░░ In-game HUD ░░ -->
-      <div id="hud" class="is-hidden" aria-hidden="true">
-        <header class="hud-left">
-          <div class="brand">
-            <span class="brand-kicker">A MIDNIGHT HEIST</span>
-            <h1 class="brand-title">BOOP<span>!</span></h1>
+    <!-- ============ IN-GAME HUD ============ -->
+    <div id="hud" class="hud is-hidden" aria-live="off">
+      <header class="hud-top">
+        <div class="hud-brand">
+          <div class="brand-glyph" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><path d="M7 30c6-1 10-5 13-12 2-4 5-7 10-9-1 6-3 10-7 13 2 4 6 7 10 8-7 2-14 1-19-2-2 1-4 2-7 2z"/><circle cx="29" cy="9" r="3"/></svg>
           </div>
-          <section class="mission-card glass" aria-label="Mission objectives">
-            <div class="card-eyebrow"><span>THE JOB</span><span class="card-rule"></span><span>THE IVORY ESTATE</span></div>
-            <ul class="objectives" id="objectives">
-              <li class="objective" data-objective="breakin">
-                <span class="obj-icon">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2zm-8-2a3 3 0 0 1 6 0v2H9V7zm3 6a1.8 1.8 0 0 1 1 3.3V18h-2v-1.7A1.8 1.8 0 0 1 12 13z"/></svg>
-                </span>
-                <span class="obj-copy"><strong>Break into the Ivory Estate</strong><small id="obj-breakin-sub">Pick the front lock</small></span>
-                <span class="obj-state" data-state-for="breakin"><svg viewBox="0 0 24 24"><path d="M9.2 16.6 4.8 12.2l1.6-1.6 2.8 2.8 8.4-8.4 1.6 1.6z"/></svg></span>
-              </li>
-              <li class="objective" data-objective="boops">
-                <span class="obj-icon">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.2-4.4-9.5-8.9C.7 8.4 3 4.7 6.6 4.7c2 0 3.5 1 4.4 2.5.9-1.5 2.4-2.5 4.4-2.5 3.6 0 5.9 3.7 4.1 7.4C19.2 16.6 12 21 12 21z"/></svg>
-                </span>
-                <span class="obj-copy"><strong>Boop all five guests <em id="obj-boops-count">0/5</em></strong><small id="obj-boops-sub">Get close &amp; press E — mind the guests' trinkets</small></span>
-                <span class="obj-state" data-state-for="boops"><svg viewBox="0 0 24 24"><path d="M9.2 16.6 4.8 12.2l1.6-1.6 2.8 2.8 8.4-8.4 1.6 1.6z"/></svg></span>
-              </li>
-              <li class="objective" data-objective="diamond">
-                <span class="obj-icon">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6zm1.2 2L4.6 8.8h5.1L8.5 5H7.2zm4.1 0-1.2 3.8h3.8L12.7 5h-1.4zm4.2 0-1.2 3.8h5.1L17.8 5h-2.3zM6.2 10.8 11 16.5l-2.7-5.7H6.2zm4.3 0 1.5 6.1 1.5-6.1h-3zm4.3 0-2.7 5.7 4.8-5.7h-2.1z"/></svg>
-                </span>
-                <span class="obj-copy"><strong>Lift the Star of Ivory</strong><small id="obj-diamond-sub">Study · north-east corner</small></span>
-                <span class="obj-state" data-state-for="diamond"><svg viewBox="0 0 24 24"><path d="M9.2 16.6 4.8 12.2l1.6-1.6 2.8 2.8 8.4-8.4 1.6 1.6z"/></svg></span>
-              </li>
-              <li class="objective" data-objective="escape">
-                <span class="obj-icon">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11l2.4 3H20a2 2 0 0 1 2 2v4h-2.1a2.8 2.8 0 0 1-5.4 0H9.5a2.8 2.8 0 0 1-5.4 0H2v-7a2 2 0 0 1 2-2h-1zm3.8 10.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm11.3 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM4 9v3h6V9H4zm7 0v3h2.8l-1.6-3H11z"/></svg>
-                </span>
-                <span class="obj-copy"><strong>Escape in Fleur, the van</strong><small id="obj-escape-sub">Parked out front on the street</small></span>
-                <span class="obj-state" data-state-for="escape"><svg viewBox="0 0 24 24"><path d="M9.2 16.6 4.8 12.2l1.6-1.6 2.8 2.8 8.4-8.4 1.6 1.6z"/></svg></span>
-              </li>
-            </ul>
-          </section>
-        </header>
-
-        <div class="hud-top-center">
-          <div id="status-pill" data-state="stealth" role="status" aria-live="polite">
-            <span class="status-dot"></span>
-            <span id="status-text">STEALTH</span>
-            <span id="status-extra"></span>
-            <span class="status-meter"><i id="status-meter-fill"></i></span>
+          <div>
+            <div class="brand-name">Velvet Heist</div>
+            <div class="brand-sub"><span id="hud-timer">00:00</span><span class="dot">·</span>Willow Court</div>
           </div>
-          <div id="toasts" aria-live="polite"></div>
         </div>
 
-        <aside class="hud-right">
+        <section class="hud-objectives" aria-label="Tonight's haul">
+          <div class="obj-head"><span>Tonight's haul</span><span id="obj-ready" class="obj-ready">Getaway ready</span></div>
+          <div class="obj-rows">
+            <div class="obj-row" id="obj-loot">
+              <span class="obj-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 9.5 12 4l8 5.5-8 10.5L4 9.5Z"/><path d="M4 9.5h16M12 4v16" opacity=".55"/></svg>
+              </span>
+              <span class="obj-label">Treasures</span>
+              <span class="pips" id="loot-pips"><i></i><i></i><i></i></span>
+              <span class="obj-count" id="loot-count">0/3</span>
+            </div>
+            <div class="obj-row" id="obj-boop">
+              <span class="obj-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M19.5 4.5c-5 .3-9 2.7-10.7 7.1-1.1 2.8-2.9 4.7-4.8 5.9 3.8.6 7.6-.2 9.8-3.3 2-2.8 2.6-6.1 5.7-9.7Z"/><path d="M5.5 19.5c2.1-3.1 4.2-5.1 6.6-6.4" opacity=".6"/></svg>
+              </span>
+              <span class="obj-label">Boops</span>
+              <span class="pips" id="boop-pips"><i></i><i></i></span>
+              <span class="obj-count" id="boop-count">0/2</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="hud-right">
           <div class="hud-buttons">
-            <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute / unmute (M)">
-              <svg class="ico-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm-2.5-8v2.1a6.5 6.5 0 0 1 0 11.8V20a8.5 8.5 0 0 0 0-16z"/></svg>
-              <svg class="ico-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm11.3 3 2.6-2.6-1.4-1.4-2.6 2.6-2.6-2.6-1.4 1.4 2.6 2.6-2.6 2.6 1.4 1.4 2.6-2.6 2.6 2.6 1.4-1.4-2.6-2.6z"/></svg>
+            <button class="icon-btn sound-btn" type="button" aria-label="Mute sound" title="Mute sound (M)">
+              <svg class="ico-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5H4Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <svg class="ico-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5H4Z"/><path d="m16 9.5 4.5 5m0-5-4.5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             </button>
-            <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause game" title="Pause (Esc)">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7V5zm6 0h4v14h-4V5z"/></svg>
+            <button id="hud-pause" class="icon-btn" type="button" aria-label="Pause game" title="Pause (Esc)">
+              <svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1.2"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2"/></svg>
             </button>
           </div>
-          <div class="stats-row">
-            <div class="stat-pill glass"><span class="stat-label">CLOCK</span><span class="stat-value" id="hud-time">00:00</span></div>
-            <div class="stat-pill glass"><span class="stat-label">TAKE</span><span class="stat-value gold" id="hud-money">$0</span></div>
+          <div class="heat-card" id="heat-card">
+            <div class="heat-head">
+              <span class="heat-title">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.8"/></svg>
+                Suspicion
+              </span>
+              <span class="heat-state" id="heat-state">Unseen</span>
+            </div>
+            <div class="heat-track"><div class="heat-fill" id="heat-fill"></div></div>
           </div>
-          <div class="minimap-card glass">
-            <div class="minimap-head"><span>THE ESTATE</span><span id="minimap-room">FRONT WALK</span></div>
-            <canvas id="minimap" width="380" height="380" aria-label="Minimap"></canvas>
-          </div>
-          <section class="guest-card glass" aria-label="Guest list">
-            <div class="card-eyebrow"><span>THE GUEST LIST</span><span class="card-rule"></span><span>5 MARKS</span></div>
-            <div id="guest-list"></div>
-          </section>
-        </aside>
-
-        <div class="hud-bottom-left" id="control-hint">
-          <div class="hint-strip glass">
-            <span class="hint"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="hint-text">Move</span></span>
-            <span class="hint"><span class="keys"><kbd class="wide">SHIFT</kbd></span><span class="hint-text">Sneak</span></span>
-            <span class="hint"><span class="keys"><kbd>E</kbd></span><span class="hint-text">Boop / Use</span></span>
-            <span class="hint"><span class="keys"><kbd>F</kbd></span><span class="hint-text">Cat toy <b id="hint-toys">×3</b></span></span>
-            <span class="hint"><span class="keys"><kbd class="wide">SPACE</kbd></span><span class="hint-text">Dash</span></span>
-          </div>
-          <div class="hint-fine">Drag to orbit · Scroll to zoom · <kbd>M</kbd> mute · <kbd>Esc</kbd> pause</div>
         </div>
+      </header>
 
-        <div id="prompt" class="prompt is-hidden">
-          <div class="prompt-key"><kbd id="prompt-key">E</kbd></div>
+      <div class="minimap-card">
+        <div class="minimap-head"><span>Willow Court</span><span class="compass">N ↑</span></div>
+        <canvas id="minimap" width="440" height="252" aria-label="Neighborhood minimap"></canvas>
+      </div>
+
+      <div class="controls-legend" aria-label="Controls">
+        <div class="legend-item"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Move</span></div>
+        <div class="legend-item"><span class="keys"><kbd>Shift</kbd></span><span>Tiptoe</span></div>
+        <div class="legend-item"><span class="keys"><kbd>E</kbd></span><span>Swag / hold to pick</span></div>
+        <div class="legend-item"><span class="keys"><kbd>F</kbd></span><span>Boop</span></div>
+      </div>
+
+      <div id="prompt-stack" class="prompt-stack">
+        <div id="e-prompt" class="prompt is-hidden">
+          <span class="prompt-key" id="e-key">E</span>
           <div class="prompt-copy">
-            <strong id="prompt-title">Pick the lock</strong>
-            <span id="prompt-sub">Hold to break in</span>
+            <span class="prompt-title" id="e-title">Pick the lock</span>
+            <span class="prompt-sub" id="e-sub">Hold to pick</span>
           </div>
-          <div class="prompt-track"><i id="prompt-fill"></i></div>
+          <div class="prompt-progress" id="e-progress"><i id="e-progress-fill"></i></div>
         </div>
-
-        <!-- Touch controls (shown on coarse pointers / small screens via CSS) -->
-        <div id="touch-controls" aria-hidden="true">
-          <div id="joystick" class="joystick">
-            <div class="joystick-ring"></div>
-            <div class="joystick-knob" id="joystick-knob"></div>
-          </div>
-          <div class="touch-buttons">
-            <button type="button" class="touch-btn small" id="tb-sneak" aria-label="Toggle sneak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c2.7 0 4 2 4 4.2 0 1.4-.5 2.4-1.3 3.1 1.2.5 2.6 1.3 3.6 2.6 1.5 2 2.2 4.6 2.4 7.1H3.3c.2-2.5.9-5.1 2.4-7.1 1-1.3 2.4-2.1 3.6-2.6-.8-.7-1.3-1.7-1.3-3.1C8 5 9.3 3 12 3z"/></svg><span>Sneak</span></button>
-            <button type="button" class="touch-btn small" id="tb-toy" aria-label="Throw cat toy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 4.5a5.5 5.5 0 1 1-5.5 5.5A5.5 5.5 0 0 1 12 6.5zm0 3a2.5 2.5 0 1 0 2.5 2.5A2.5 2.5 0 0 0 12 9.5z"/></svg><span>Toy <b id="tb-toy-count">×3</b></span></button>
-            <button type="button" class="touch-btn small" id="tb-dash" aria-label="Dash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6L9 22l10.5-12.5h-6.6L13.5 2z"/></svg><span>Dash</span></button>
-            <button type="button" class="touch-btn primary" id="tb-e" aria-label="Boop or interact">BOOP<small>tap / hold</small></button>
+        <div id="f-prompt" class="prompt prompt-boop is-hidden">
+          <span class="prompt-key" id="f-key">F</span>
+          <div class="prompt-copy">
+            <span class="prompt-title" id="f-title">Boop Mabel</span>
+            <span class="prompt-sub" id="f-sub">Feather-duster mischief</span>
           </div>
         </div>
       </div>
-
-      <!-- ░░ Start / title screen ░░ -->
-      <section id="screen-menu" class="screen screen-menu" aria-label="Start screen">
-        <div class="menu-backdrop"></div>
-        <div class="menu-panel">
-          <div class="menu-kicker"><span class="kicker-line"></span>AN INTERACTIVE NOIR CAPER<span class="kicker-line"></span></div>
-          <div class="title-lockup">
-            <span class="title-pre">VESPER FOX IS</span>
-            <h1 class="logo">BOOP<span>!</span></h1>
-            <div class="logo-sub"><span>A MIDNIGHT HEIST</span></div>
-          </div>
-          <p class="menu-lede">
-            You're <strong>Vesper Fox</strong> — jewel thief, cat burglar, and the city's most charming menace. Slip into the Ivory Estate, plant a devastatingly gentle <strong>boop</strong> on five pampered guests, lift the <strong>Star of Ivory</strong>, and vanish into the night.
-          </p>
-          <div class="briefing">
-            <div class="briefing-title">TONIGHT'S BRIEFING</div>
-            <ol class="briefing-list">
-              <li><span class="brief-num">01</span><span><strong>Break in.</strong> Pick the lock on the grand front door.</span></li>
-              <li><span class="brief-num">02</span><span><strong>Stay unseen.</strong> Dodge golden searchlights. Hold <kbd>Shift</kbd> to sneak, or duck into hedges.</span></li>
-              <li><span class="brief-num">03</span><span><strong>Work the room.</strong> Get close to a guest and press <kbd>E</kbd> to <strong>BOOP</strong> them — their trinket is yours.</span></li>
-              <li><span class="brief-num">04</span><span><strong>Lift the Star</strong> from the study, then slip back to Fleur, the getaway van.</span></li>
-            </ol>
-          </div>
-          <div class="menu-controls">
-            <div class="control-chip"><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Move</span></div>
-            <div class="control-chip"><span class="keys"><kbd>SHIFT</kbd></span><span>Sneak</span></div>
-            <div class="control-chip"><span class="keys"><kbd>E</kbd></span><span>Boop / Use</span></div>
-            <div class="control-chip"><span class="keys"><kbd>F</kbd></span><span>Cat toy</span></div>
-            <div class="control-chip"><span class="keys"><kbd>SPACE</kbd></span><span>Dash</span></div>
-            <div class="control-chip"><span class="keys"><kbd>DRAG</kbd></span><span>Orbit camera</span></div>
-          </div>
-          <div class="menu-cta">
-            <button id="btn-start" class="btn-gold" type="button">Start Game</button>
-            <span class="menu-note">3–6 minute heist<br />Best with sound on</span>
-          </div>
-          <div class="menu-foot">Three.js · No downloads · Touch controls on mobile</div>
-        </div>
-        <div class="menu-credit">THE IVORY ESTATE · GALA NIGHT · 11:42 PM</div>
-      </section>
-
-      <!-- ░░ Pause ░░ -->
-      <section id="screen-pause" class="screen screen-center is-hidden" aria-label="Paused">
-        <div class="modal-card glass">
-          <div class="modal-kicker">INTERMISSION</div>
-          <h2 class="modal-title">PAUSED</h2>
-          <p class="modal-copy">The guards will wait. Mostly because we asked them to.</p>
-          <div class="modal-buttons">
-            <button id="btn-resume" class="btn-gold" type="button">Resume</button>
-            <button id="btn-restart-pause" class="btn-ghost" type="button">Restart Heist</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ░░ Won ░░ -->
-      <section id="screen-win" class="screen screen-center is-hidden" aria-label="Heist complete">
-        <div class="modal-card win-card glass">
-          <div class="win-burst" aria-hidden="true"></div>
-          <div class="modal-kicker">CASE CLOSED</div>
-          <h2 class="modal-title big">CLEAN GETAWAY<span>!</span></h2>
-          <p class="modal-copy" id="win-copy">Five swooning guests, one very sparkly rock, and not a single guard with a useful description of you.</p>
-          <div class="rank-row">
-            <div class="rank-medal" id="win-rank">S</div>
-            <div class="win-stars" id="win-stars"></div>
-            <div class="rank-caption" id="win-rank-caption">MASTER OF THE BOOP</div>
-          </div>
-          <div class="result-grid">
-            <div class="result-cell"><span class="result-label">TIME</span><span class="result-value" id="win-time">00:00</span></div>
-            <div class="result-cell"><span class="result-label">TOTAL TAKE</span><span class="result-value gold" id="win-money">$0</span></div>
-            <div class="result-cell"><span class="result-label">GUESTS BOOPED</span><span class="result-value">5 / 5</span></div>
-            <div class="result-cell"><span class="result-label">TIMES SPOTTED</span><span class="result-value" id="win-alerts">0</span></div>
-          </div>
-          <div class="itemized" id="win-itemized"></div>
-          <div class="modal-buttons">
-            <button id="btn-again" class="btn-gold" type="button">Play Again</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ░░ Caught ░░ -->
-      <section id="screen-caught" class="screen screen-center is-hidden" aria-label="Caught">
-        <div class="modal-card caught-card glass">
-          <div class="modal-kicker danger">HEIST INTERRUPTED</div>
-          <h2 class="modal-title big">BUSTED<span>!</span></h2>
-          <p class="modal-copy" id="caught-copy">A guard caught you admiring the chandelier. The Ivory Estate keeps its diamonds tonight.</p>
-          <div class="caught-quip" id="caught-quip">“Nothing to see here, officer. I'm with the caterers.”</div>
-          <div class="result-grid three">
-            <div class="result-cell"><span class="result-label">TIME</span><span class="result-value" id="caught-time">00:00</span></div>
-            <div class="result-cell"><span class="result-label">GUESTS BOOPED</span><span class="result-value" id="caught-boops">0 / 5</span></div>
-            <div class="result-cell"><span class="result-label">TAKE SO FAR</span><span class="result-value gold" id="caught-money">$0</span></div>
-          </div>
-          <div class="modal-buttons">
-            <button id="btn-retry" class="btn-gold" type="button">Try Again</button>
-          </div>
-        </div>
-      </section>
-
-      <div id="loading" class="loading"><div class="loading-ring"></div><span>CASING THE JOINT…</span></div>
     </div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+
+    <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
+    <div id="float-layer" class="float-layer" aria-hidden="true"></div>
+
+    <!-- ============ TITLE SCREEN ============ -->
+    <section id="title-screen" class="screen title-screen" aria-label="Velvet Heist title screen">
+      <div class="title-topline">
+        <span class="chapter"><i></i> Chapter One · Willow Court</span>
+        <button class="icon-btn sound-btn title-sound" type="button" aria-label="Mute sound" title="Sound">
+          <svg class="ico-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5H4Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="ico-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5H4Z"/><path d="m16 9.5 4.5 5m0-5-4.5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="title-panel">
+        <p class="eyebrow"><span class="eyebrow-line"></span>A moonlit mischief</p>
+        <h1 class="logo" aria-label="Velvet Heist">
+          <span class="logo-velvet">Velvet</span>
+          <span class="logo-row">
+            <em>Heist</em>
+            <svg class="logo-feather" viewBox="0 0 120 120" aria-hidden="true">
+              <path d="M18 102c14-3 27-11 38-25 12-15 23-33 48-55-2 22-9 42-23 56-12 12-27 18-43 20 0 0-8 2-20 4Z" fill="currentColor"/>
+              <path d="M16 106C40 78 68 52 102 24" fill="none" stroke="#17112a" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M42 82c7 1 14 0 20-2M56 66c7 1 14 0 21-2M70 50c7 1 13 0 19-3" fill="none" stroke="#17112a" stroke-width="2.6" stroke-linecap="round" opacity=".6"/>
+              <circle cx="100" cy="22" r="9" fill="#ff5a7e"/>
+            </svg>
+          </span>
+        </h1>
+        <p class="tagline">A midnight boop caper.</p>
+        <p class="brief">The cul-de-sac is fast asleep. Slip into three open-front homes, lift <strong>3 treasures</strong>, give <strong>2 dozing neighbors</strong> a feather-duster boop, then vanish in the getaway van before the heat catches up.</p>
+
+        <div class="title-actions">
+          <button id="start-btn" class="btn btn-primary" type="button" aria-label="Start">
+            <span>Start the caper</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="how-btn" class="btn btn-ghost" type="button" aria-expanded="false">How to play</button>
+        </div>
+
+        <div class="how-card" id="how-card">
+          <div class="how-item"><span class="how-ico"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span><b>Stroll the block</b><small>Camera-relative moves. Drag to orbit, scroll to zoom.</small></span></div>
+          <div class="how-item"><span class="how-ico"><kbd>Shift</kbd></span><span><b>Tiptoe past sleepers</b><small>Heavy footsteps wake them. Sneaking keeps you quiet.</small></span></div>
+          <div class="how-item"><span class="how-ico"><kbd>E</kbd></span><span><b>Pick locks &amp; swipe loot</b><small>Hold <kbd>E</kbd> at a glowing door. Tap to snag treasures.</small></span></div>
+          <div class="how-item"><span class="how-ico"><kbd>F</kbd></span><span><b>Boop dozing neighbors</b><small>Then scoot! A booped resident wakes up grumpy.</small></span></div>
+          <div class="how-item"><span class="how-ico"><kbd>Esc</kbd></span><span><b>Pause &amp; breathe</b><small>Stay out of sight until the suspicion meter cools.</small></span></div>
+          <div class="how-item"><span class="how-ico how-ico-gold"><svg viewBox="0 0 24 24"><path d="M3 15.5V9.2c0-.8.6-1.4 1.4-1.4h9.2c.8 0 1.4.6 1.4 1.4v1.3h2.3l2.2 2.5v2.5h-1.6a2.1 2.1 0 0 1-4.1 0H9.2a2.1 2.1 0 0 1-4.1 0H3Z"/><circle cx="7.2" cy="15.6" r="1.5"/><circle cx="15.2" cy="15.6" r="1.5"/></svg></span><span><b>Make the getaway</b><small>Once the haul is complete, reach the van at the far right.</small></span></div>
+        </div>
+        <p class="fineprint">Cartoon slapstick only — nobody gets hurt. Only dignity and valuables.</p>
+      </div>
+
+      <div class="title-footer">
+        <div class="title-stat"><b>3</b><span>homes to visit</span></div>
+        <div class="title-stat"><b>6</b><span>shinies to find</span></div>
+        <div class="title-stat"><b>0</b><span>witnesses ideally</span></div>
+      </div>
+    </section>
+
+    <!-- ============ PAUSE ============ -->
+    <div id="pause-screen" class="screen overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal">
+        <p class="modal-kicker">Intermission</p>
+        <h2 id="pause-title" class="modal-title">Paused</h2>
+        <p class="modal-copy">The neighbors will wait. The pearls will keep.</p>
+        <div class="modal-actions">
+          <button id="resume-btn" class="btn btn-primary" type="button"><span>Back to the caper</span></button>
+          <button id="restart-btn" class="btn btn-ghost" type="button">Restart night</button>
+          <button id="quit-btn" class="btn btn-quiet" type="button">Quit to title</button>
+        </div>
+        <div class="modal-tips">
+          <span><kbd>Shift</kbd> Tiptoe</span><span><kbd>E</kbd> Interact</span><span><kbd>F</kbd> Boop</span><span><kbd>M</kbd> Mute</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ WIN ============ -->
+    <div id="win-screen" class="screen overlay win-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+      <div class="modal modal-result">
+        <p class="modal-kicker">Case closed · Willow Court</p>
+        <h2 id="win-title" class="modal-title result-title">Clean Getaway</h2>
+        <div class="grade-row">
+          <div class="grade-badge" id="win-grade">S</div>
+          <div>
+            <div class="grade-name" id="win-grade-name">Neighborhood Legend</div>
+            <p class="modal-copy" id="win-line">Six treasures, three boops, zero witnesses.</p>
+          </div>
+        </div>
+        <div class="result-stats">
+          <div><span>Haul</span><b id="win-loot">0/6</b></div>
+          <div><span>Boops</span><b id="win-boop">0/3</b></div>
+          <div><span>Time</span><b id="win-time">00:00</b></div>
+          <div><span>Swag value</span><b id="win-value">$0</b></div>
+        </div>
+        <div class="modal-actions">
+          <button id="again-btn" class="btn btn-primary" type="button"><span>Pull another job</span></button>
+          <button id="win-title-btn" class="btn btn-quiet" type="button">Title screen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ FAIL ============ -->
+    <div id="fail-screen" class="screen overlay fail-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="fail-title">
+      <div class="modal modal-result">
+        <p class="modal-kicker">Caught in the act</p>
+        <h2 id="fail-title" class="modal-title result-title fail-title">Busted!</h2>
+        <p class="modal-copy fail-copy" id="fail-line">Mabel called the neighborhood watch.</p>
+        <div class="result-stats">
+          <div><span>Haul</span><b id="fail-loot">0/6</b></div>
+          <div><span>Boops</span><b id="fail-boop">0/3</b></div>
+          <div><span>Time</span><b id="fail-time">00:00</b></div>
+          <div><span>Suspicion</span><b class="danger-text">100%</b></div>
+        </div>
+        <div class="modal-actions">
+          <button id="retry-btn" class="btn btn-primary btn-pink" type="button"><span>Try again</span></button>
+          <button id="fail-title-btn" class="btn btn-quiet" type="button">Title screen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ TOUCH CONTROLS ============ -->
+    <div id="touch-ui" class="touch-ui" aria-hidden="true">
+      <div id="joystick" class="joystick">
+        <div class="joystick-ring"></div>
+        <div id="joystick-knob" class="joystick-knob"></div>
+        <span class="joystick-hint">Move</span>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-boop" class="touch-btn touch-boop" type="button"><b>Boop</b><span>Feather</span></button>
+        <button id="touch-interact" class="touch-btn touch-interact" type="button"><b>E</b><span>Act</span></button>
+      </div>
+    </div>
+
+    <!-- ============ LOADING ============ -->
+    <div id="loading-screen" class="loading-screen">
+      <div class="loading-inner">
+        <svg class="loading-feather" viewBox="0 0 120 120" aria-hidden="true"><path d="M18 102c14-3 27-11 38-25 12-15 23-33 48-55-2 22-9 42-23 56-12 12-27 18-43 20 0 0-8 2-20 4Z" fill="currentColor"/><path d="M16 106C40 78 68 52 102 24" fill="none" stroke="#17112a" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <p>Casing the cul-de-sac…</p>
+      </div>
+    </div>
+  </div>
+
+  <noscript><div class="noscript">Velvet Heist needs JavaScript and WebGL to run. Please enable them and reload.</div></noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
 </html>
